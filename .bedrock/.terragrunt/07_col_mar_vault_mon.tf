@@ -546,7 +546,7 @@ resource "aws_cloudwatch_metric_alarm" "retarget_step" {
 
   metric_query {
     id          = "due"
-    expression  = "IF(shock >= ${each.value.shock_pct} AND blocks <= ${each.value.blocks}, 1, 0)"
+    expression  = "IF(FILL(shock, 0) >= ${each.value.shock_pct} AND blocks <= ${each.value.blocks}, 1, 0)"
     label       = "Retarget step due"
     return_data = true
   }
@@ -561,7 +561,7 @@ resource "aws_cloudwatch_metric_alarm" "retarget_bad_debt" {
   count               = var.vault_monitoring.create ? 1 : 0
   provider            = aws.use1
   alarm_name          = "${local.shortname}-retarget-bad-debt-${local.vault_mon_env}"
-  alarm_description   = "At the projected next difficulty retarget, accounts would go below zero equity by more than the insurance fund holds (RetargetPotentialBadDebt > InsuranceFundBalance), after the backstop unwind cost. The loss beyond the fund becomes insurance debt and can halt the vault. Follow docs/retarget-shocks.md: raise the shocks through the Safe before the retarget, or top up the insurance fund. Pages on lmn."
+  alarm_description   = "At the projected next difficulty retarget, within ${local.retarget_step_alarms.warn.blocks} blocks, accounts would go below zero equity by more than the insurance fund holds (RetargetPotentialBadDebt > InsuranceFundBalance), after the backstop unwind cost. The loss beyond the fund becomes insurance debt and can halt the vault. Follow docs/retarget-shocks.md: raise the shocks through the Safe before the retarget, or top up the insurance fund. Pages on lmn."
   comparison_operator = "GreaterThanThreshold"
   evaluation_periods  = 1
   threshold           = 0
@@ -590,8 +590,19 @@ resource "aws_cloudwatch_metric_alarm" "retarget_bad_debt" {
   }
 
   metric_query {
+    id = "blocks"
+    metric {
+      metric_name = "RetargetBlocksLeft"
+      namespace   = local.vault_mon_ns
+      period      = 300
+      stat        = "Minimum"
+    }
+  }
+
+  # A projection early in the epoch is noise (N71); it isn't emitted, and counts as no debt.
+  metric_query {
     id          = "excess"
-    expression  = "debt - fund"
+    expression  = "IF(blocks <= ${local.retarget_step_alarms.warn.blocks}, FILL(debt, 0) - fund, 0)"
     label       = "Retarget bad debt beyond the insurance fund"
     return_data = true
   }

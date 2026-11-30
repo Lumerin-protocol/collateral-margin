@@ -11,6 +11,8 @@ export const EPOCH_BLOCKS = 2016;
 const TARGET_TIMESPAN = EPOCH_BLOCKS * 600;
 /** Bitcoin bounds one adjustment to a factor of four either way. */
 const MAX_FACTOR = 4;
+/** About a day of blocks: fewer intervals than this extrapolate miner-set header times into noise. */
+export const MIN_PROJECTION_BLOCKS = 144;
 
 export interface EpochTip {
   height: number;
@@ -26,10 +28,10 @@ export interface RetargetProjection {
   indexStep: number;
 }
 
-/** Null on the epoch's first block, which has no interval to average. */
+/** Null until `MIN_PROJECTION_BLOCKS` of the epoch are mined. */
 export function projectRetarget({ height, time, epochStartTime }: EpochTip): RetargetProjection | null {
   const mined = height % EPOCH_BLOCKS;
-  if (mined === 0) return null;
+  if (mined < MIN_PROJECTION_BLOCKS) return null;
   const timespan = ((time - epochStartTime) / mined) * (EPOCH_BLOCKS - 1);
   const bounded = Math.min(Math.max(timespan, TARGET_TIMESPAN / MAX_FACTOR), TARGET_TIMESPAN * MAX_FACTOR);
   return {

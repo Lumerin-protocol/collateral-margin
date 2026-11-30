@@ -9,7 +9,7 @@ The vault monitor projects the step every run. The alarms are `col-mar-retarget-
 On the vault dashboard, the "Bitcoin retarget, halving and the perps glide" widget shows:
 
 - `RetargetBlocksLeft`, about 10 minutes each.
-- `RetargetProjectedStepPct`: the index step, negative when difficulty rises. It firms up as the epoch fills; check it against mempool.space's difficulty estimate.
+- `RetargetProjectedStepPct`: the index step, negative when difficulty rises. It firms up as the epoch fills; check it against mempool.space's difficulty estimate. The projection and the risk metrics below start once 144 blocks of the epoch are mined (about a day after a retarget).
 - `RetargetStepShockPct`: the step as a percent of `mmSpotShock`.
 - `RetargetAtRiskAccounts`: accounts whose cushion above maintenance is smaller than the step on their exposure, counting resting orders on the losing side as filled.
 - `RetargetPotentialBadDebt`: equity that would go below zero after the step and the backstop unwind (`BackstopUnwindBandBps` + `BackstopUnwindFeeBps`), against `InsuranceFundBalance`.
