@@ -52,7 +52,7 @@ import {
   toUnits,
   utilizationPct,
 } from "./lib.ts";
-import { projectRetarget, retargetRisk } from "./retarget.ts";
+import { EPOCH_BLOCKS, projectRetarget, retargetRisk } from "./retarget.ts";
 
 // Terraform sets and validates this (var.vault_env); nothing is optional here.
 const { CW_NAMESPACE } = process.env as Record<string, string>;
@@ -337,10 +337,11 @@ export async function collect(): Promise<{
   }
 
   if (bitcoinTip) points.push(...halvingMetrics(bitcoinTip));
+  if (bitcoinTip)
+    points.push(metric("RetargetBlocksLeft", EPOCH_BLOCKS - (bitcoinTip.height % EPOCH_BLOCKS), "Count"));
   const retarget = bitcoinTip ? projectRetarget(bitcoinTip) : null;
   if (retarget) {
     points.push(
-      metric("RetargetBlocksLeft", retarget.blocksLeft, "Count"),
       metric("RetargetDifficultyChangePct", retarget.difficultyChange * 100),
       metric("RetargetProjectedStepPct", retarget.indexStep * 100),
     );

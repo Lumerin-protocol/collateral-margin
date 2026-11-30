@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { type AccountExposure, projectRetarget, retargetRisk } from "../src/retarget.ts";
+import { type AccountExposure, MIN_PROJECTION_BLOCKS, projectRetarget, retargetRisk } from "../src/retarget.ts";
 
 /** Bitcoin's target timespan for one 2,016-block epoch, measured over its 2,015 intervals. */
 const TARGET_TIMESPAN = 2016 * 600;
@@ -44,6 +44,13 @@ describe("N62: projectRetarget", () => {
 
   it("projects nothing on the epoch's first block", () => {
     assert.equal(projectRetarget(tipAt(0, 600)), null);
+  });
+
+  it("N71: projects nothing until enough of the epoch is mined to average", () => {
+    // lmn 2026-11-27 05:33 UTC: two blocks in, a slow interval projected +66.9% and paged.
+    assert.equal(projectRetarget(tipAt(2, 1_004)), null);
+    assert.equal(projectRetarget(tipAt(MIN_PROJECTION_BLOCKS - 1, 600)), null);
+    assert.equal(projectRetarget(tipAt(MIN_PROJECTION_BLOCKS, 600))?.blocksLeft, 2016 - MIN_PROJECTION_BLOCKS);
   });
 });
 
