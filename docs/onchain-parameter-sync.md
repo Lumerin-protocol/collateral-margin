@@ -40,7 +40,7 @@ ChainForm ([aleksandarknezevic/chainform](https://github.com/aleksandarknezevic/
 
 ## Proposal: fork ChainForm
 
-Fork it into the Lumerin-protocol org. The code is small and cleanly split: pluggable resource types, a read-only `chain.Reader`, and all ABI encoding in `internal/chain`. `plan --json` already carries the target address, method, arguments and calldata of every operation.
+Fork it into the hashpower-io org. The code is small and cleanly split: pluggable resource types, a read-only `chain.Reader`, and all ABI encoding in `internal/chain`. `plan --json` already carries the target address, method, arguments and calldata of every operation.
 
 What upstream supports today:
 
