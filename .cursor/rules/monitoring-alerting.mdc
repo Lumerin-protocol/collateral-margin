@@ -15,13 +15,10 @@ Follow `.bedrock/.terragrunt/MONITORING.md` as the source of truth.
    - Page (LMN): `titanio-{env}-hpdx-page`
    - DEV: both severities use `hpdx-alerts`
 2. **No ARN hardcoding**, no remote state for SNS, no orphan `col-mar-*-alerts-*` topics.
-3. **Market makers**: component alarms silent; one composite notifies.
-4. **Vault**: individual alarms OK with warn → Slack / crit → page (`vault_warning_actions` / `vault_critical_actions`).
-5. Honor `notifications_enabled`. Gate on service `create` flags.
+3. **Vault**: individual alarms OK with warn → Slack / crit → page (`vault_warning_actions` / `vault_critical_actions`).
+4. Honor `notifications_enabled`. Gate on service `create` flags.
 
 ## Where to edit
 
 - Vault: `07_col_mar_vault_mon.tf`
-- Futures MM: `05_futures_mm_mon.tf`
-- Perps MM: `05_perps_mm_mon.tf`
 - Topic names in tfvars: `vault_monitoring.dev_alerts_topic_name` / `devops_alerts_topic_name`

@@ -3,32 +3,10 @@
 ########################################
 # Public runtime config is config/prd.env. Private keys and the Alchemy key
 # are Secrets Manager, seeded from gitignored secret.auto.tfvars:
-#   alchemy_api_key, liquidator_private_key, futures_mm_private_key,
-#   perps_mm_private_key, and optional webhook_secret.
+#   alchemy_api_key, liquidator_private_key, and optional webhook_secret.
 ########################################
 
 create_core = true
-
-# Unused. Quoting runs on the futures MM service. Leave false so LMN does not
-# build the empty perps service, its ALB, or perpsmm.hashpower.exchange.
-perps_mm_service = {
-  create          = false
-  task_worker_qty = 1
-  cnt_port        = 3001
-  task_cpu        = 256
-  task_ram        = 512
-}
-
-# Futures Market Maker. 1024 CPU is 1 vCPU. Fargate's minimum memory at
-# that size is 2048 MB.
-futures_mm_service = {
-  create          = true
-  task_worker_qty = 1
-  cnt_port        = 3001
-  task_cpu        = 1024
-  task_ram        = 2048
-  ghcr_vers       = "auto" # newest col-mar-mm release tag, unless the running task is newer
-}
 
 keeper_service = {
   create          = true

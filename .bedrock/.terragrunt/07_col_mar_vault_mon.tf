@@ -4,9 +4,8 @@
 # Keeper liveness (target health + sweep heartbeat) lives here too: a late
 # keeper is what turns collectible debt into bad debt.
 #
-# The Lambda runs in the middle subnets so it can read the market maker's
-# /health/raw through its internal ALB, which admits the VPC CIDR. Those
-# subnets have NAT, which the subgraph and RPC calls go out through.
+# The Lambda runs in the middle subnets, which have NAT. The subgraph and RPC
+# calls go out through it.
 #
 # The package is monitor/ zipped as-is: Node 24 runs the .ts sources without
 # transpiling and node_modules holds only viem after the prod install that a
@@ -78,9 +77,6 @@ locals {
     "oracles"     = { title = "Hashprice oracle", severity = "warning" }
   }
   btc_halving_reminders = { "500" = "warning", "495" = "warning", "30" = "warning", "14" = "warning", "7" = "warning", "2" = "critical", "1" = "critical" }
-  # The portfolio market maker is the futures_mm service.
-  vault_mm_health     = var.vault_monitoring.create && var.futures_mm_service.create
-  vault_mm_health_url = local.vault_mm_health ? "https://futuresmm.${local.hp_dns["exc"].name}/health/raw" : ""
 }
 
 ################################################################################
@@ -209,7 +205,7 @@ resource "aws_lambda_function" "vault_mon" {
       PERPS_ADDRESS                 = var.vault_env.perps_address
       MM_ADDRESS                    = var.vault_env.mm_address
       MM_FUTURES_MARKETS            = tostring(var.vault_monitoring.mm_futures_markets)
-      MM_HEALTH_URL                 = local.vault_mm_health_url
+      MM_HEALTH_URL                 = "" # no /health read; the market maker runs outside this stack
       ETH_RPC_URL                   = "${local.vault_rpc_host}/${var.alchemy_api_key}"
       BITCOIN_RPC_URL               = local.vault_btc_rpc_url
       CW_NAMESPACE                  = local.vault_mon_ns
@@ -1230,8 +1226,8 @@ resource "aws_cloudwatch_metric_alarm" "market_check_success" {
 
 ################################################################################
 # MARKET-MAKER STATE
-# Mark drift is on-chain. The rest is the market maker's /health/raw: states
-# that keep its old orders resting, so the book looks fine while going stale.
+# Mark drift is read on-chain: stale quotes keep resting, so the book looks fine
+# while going stale.
 ################################################################################
 
 resource "aws_cloudwatch_metric_alarm" "book_mark_drift" {
@@ -1252,138 +1248,6 @@ resource "aws_cloudwatch_metric_alarm" "book_mark_drift" {
 
   tags = merge(var.default_tags, var.foundation_tags, {
     Name       = "Col-Mar Book Mark Drift"
-    Capability = "Monitoring"
-  })
-}
-
-resource "aws_cloudwatch_metric_alarm" "mm_not_running" {
-  count               = local.vault_mm_health ? 1 : 0
-  provider            = aws.use1
-  alarm_name          = "${local.shortname}-mm-not-running-${local.vault_mon_env}"
-  alarm_description   = "The market maker's /health status has not been running for 10 minutes: it halted (daily loss or collateral, see lastError), was stopped with POST /stop, or is still initializing. A halt cancels every order. Read lastError on /health and the market-maker log. Warning only."
-  comparison_operator = "LessThanThreshold"
-  evaluation_periods  = 2
-  metric_name         = "MmRunning"
-  namespace           = local.vault_mon_ns
-  period              = 300
-  statistic           = "Maximum"
-  threshold           = 1
-  treat_missing_data  = "ignore"
-  alarm_actions       = local.vault_warning_actions
-  ok_actions          = local.vault_warning_actions
-
-  tags = merge(var.default_tags, var.foundation_tags, {
-    Name       = "Col-Mar MM Not Running"
-    Capability = "Monitoring"
-  })
-}
-
-resource "aws_cloudwatch_metric_alarm" "mm_quarantined" {
-  count               = local.vault_mm_health ? 1 : 0
-  provider            = aws.use1
-  alarm_name          = "${local.shortname}-mm-quarantined-${local.vault_mon_env}"
-  alarm_description   = "A market has been quarantined by the market maker's circuit breaker for 15 minutes. It no longer requotes that market, but its old orders stay on the book. Find the market and its lastError on /health, then the \"market update failed\" lines in the market-maker log. Warning only."
-  comparison_operator = "GreaterThanThreshold"
-  evaluation_periods  = 3
-  metric_name         = "MmQuarantinedMarkets"
-  namespace           = local.vault_mon_ns
-  period              = 300
-  statistic           = "Minimum"
-  threshold           = 0
-  treat_missing_data  = "ignore"
-  alarm_actions       = local.vault_warning_actions
-  ok_actions          = local.vault_warning_actions
-
-  tags = merge(var.default_tags, var.foundation_tags, {
-    Name       = "Col-Mar MM Quarantined Market"
-    Capability = "Monitoring"
-  })
-}
-
-resource "aws_cloudwatch_metric_alarm" "mm_throttled" {
-  count               = local.vault_mm_health ? 1 : 0
-  provider            = aws.use1
-  alarm_name          = "${local.shortname}-mm-throttled-${local.vault_mon_env}"
-  alarm_description   = "The market maker has been gas-throttled for 10 minutes. The hourly budget slows requoting; the daily budget stops it, leaving stale quotes. Check throttleReason on /health and raise maxGasBudgetPerHourUsd or maxGasBudgetPerDayUsd if the spend is expected. Warning only."
-  comparison_operator = "GreaterThanOrEqualToThreshold"
-  evaluation_periods  = 2
-  metric_name         = "MmThrottled"
-  namespace           = local.vault_mon_ns
-  period              = 300
-  statistic           = "Minimum"
-  threshold           = 1
-  treat_missing_data  = "ignore"
-  alarm_actions       = local.vault_warning_actions
-  ok_actions          = local.vault_warning_actions
-
-  tags = merge(var.default_tags, var.foundation_tags, {
-    Name       = "Col-Mar MM Gas Throttled"
-    Capability = "Monitoring"
-  })
-}
-
-resource "aws_cloudwatch_metric_alarm" "mm_paused_new" {
-  count               = local.vault_mm_health ? 1 : 0
-  provider            = aws.use1
-  alarm_name          = "${local.shortname}-mm-paused-new-${local.vault_mon_env}"
-  alarm_description   = "The market maker has failed to refresh gas or collateral for 10 minutes, so it places no new orders and its existing ones go stale. Usually the RPC: read \"shared input update failed\" in the market-maker log. Warning only."
-  comparison_operator = "GreaterThanOrEqualToThreshold"
-  evaluation_periods  = 2
-  metric_name         = "MmPausedNew"
-  namespace           = local.vault_mon_ns
-  period              = 300
-  statistic           = "Minimum"
-  threshold           = 1
-  treat_missing_data  = "ignore"
-  alarm_actions       = local.vault_warning_actions
-  ok_actions          = local.vault_warning_actions
-
-  tags = merge(var.default_tags, var.foundation_tags, {
-    Name       = "Col-Mar MM Paused Placements"
-    Capability = "Monitoring"
-  })
-}
-
-resource "aws_cloudwatch_metric_alarm" "mm_no_own_orders" {
-  count               = local.vault_mm_health ? 1 : 0
-  provider            = aws.use1
-  alarm_name          = "${local.shortname}-mm-no-own-orders-${local.vault_mon_env}"
-  alarm_description   = "The market maker has had no resting orders in at least one market for 15 minutes. That book may still look two-sided because of other traders' orders. Find the market on the own-orders panel and check its breaker and lastError on /health. Warning only."
-  comparison_operator = "LessThanThreshold"
-  evaluation_periods  = 3
-  metric_name         = "MmMinOwnOrders"
-  namespace           = local.vault_mon_ns
-  period              = 300
-  statistic           = "Maximum"
-  threshold           = 1
-  treat_missing_data  = "ignore"
-  alarm_actions       = local.vault_warning_actions
-  ok_actions          = local.vault_warning_actions
-
-  tags = merge(var.default_tags, var.foundation_tags, {
-    Name       = "Col-Mar MM No Own Orders"
-    Capability = "Monitoring"
-  })
-}
-
-resource "aws_cloudwatch_metric_alarm" "mm_health_check" {
-  count               = local.vault_mm_health ? 1 : 0
-  provider            = aws.use1
-  alarm_name          = "${local.shortname}-mm-health-check-${local.vault_mon_env}"
-  alarm_description   = "The monitor has not read the market maker's /health for 15 minutes, so the market-maker state alarms are blind. Either the service is down (see the no-tick alarm and the ALB target health) or the Lambda cannot reach the internal ALB. Read the vault monitor Lambda log for \"market maker health failed\"."
-  comparison_operator = "LessThanThreshold"
-  evaluation_periods  = 1
-  metric_name         = "MmHealthCheckSuccess"
-  namespace           = local.vault_mon_ns
-  period              = 900
-  statistic           = "Maximum"
-  threshold           = 1
-  treat_missing_data  = "breaching"
-  alarm_actions       = local.vault_warning_actions
-  ok_actions          = local.vault_warning_actions
-
-  tags = merge(var.default_tags, var.foundation_tags, {
-    Name       = "Col-Mar MM Health Check"
     Capability = "Monitoring"
   })
 }
@@ -1449,21 +1313,6 @@ resource "aws_cloudwatch_dashboard" "vault" {
               aws_cloudwatch_metric_alarm.mm_eth_low[*].arn,
               aws_cloudwatch_metric_alarm.market_check_success[*].arn,
               aws_cloudwatch_metric_alarm.book_mark_drift[*].arn,
-              aws_cloudwatch_metric_alarm.mm_not_running[*].arn,
-              aws_cloudwatch_metric_alarm.mm_quarantined[*].arn,
-              aws_cloudwatch_metric_alarm.mm_throttled[*].arn,
-              aws_cloudwatch_metric_alarm.mm_paused_new[*].arn,
-              aws_cloudwatch_metric_alarm.mm_no_own_orders[*].arn,
-              aws_cloudwatch_metric_alarm.mm_health_check[*].arn,
-              aws_cloudwatch_composite_alarm.futures_mm_unhealthy[*].arn,
-              aws_cloudwatch_metric_alarm.futures_mm_error_logged[*].arn,
-              aws_cloudwatch_metric_alarm.futures_mm_warnings[*].arn,
-              aws_cloudwatch_metric_alarm.futures_mm_halt[*].arn,
-              aws_cloudwatch_metric_alarm.futures_mm_no_tick[*].arn,
-              aws_cloudwatch_metric_alarm.futures_mm_tick_error[*].arn,
-              aws_cloudwatch_metric_alarm.futures_mm_cancel_fail[*].arn,
-              aws_cloudwatch_metric_alarm.futures_mm_error_rate[*].arn,
-              aws_cloudwatch_metric_alarm.futures_mm_multicall_fail[*].arn,
             )
           }
         },
@@ -2088,125 +1937,6 @@ resource "aws_cloudwatch_dashboard" "vault" {
           }
         },
       ] : widget if var.keeper_service.create],
-      # The market maker (one portfolio app quoting futures and perps), from its log metric filters.
-      [for widget in [
-        {
-          type   = "metric"
-          x      = 0
-          y      = 88
-          width  = 8
-          height = 6
-          properties = {
-            title  = "Market-maker loop (5m)"
-            region = var.default_region
-            period = 300
-            view   = "timeSeries"
-            metrics = [
-              [local.futures_mm_metric_ns, "TickCount", { label = "Ticks", stat = "Sum", color = "#2ca02c" }],
-              [local.futures_mm_metric_ns, "TickErrorCount", { label = "Tick errors", stat = "Sum", color = "#d62728" }],
-              [local.futures_mm_metric_ns, "HaltCount", { label = "HALTs", stat = "Sum", color = "#8c564b" }],
-              [local.futures_mm_metric_ns, "ErrorCount", { label = "Errors", stat = "Sum", color = "#ff7f0e" }],
-            ]
-            yAxis = { left = { min = 0 } }
-          }
-        },
-        {
-          type   = "metric"
-          x      = 8
-          y      = 88
-          width  = 8
-          height = 6
-          properties = {
-            title  = "Market-maker execution (5m)"
-            region = var.default_region
-            period = 300
-            view   = "timeSeries"
-            metrics = [
-              [local.futures_mm_metric_ns, "MulticallExecuted", { label = "Multicalls executed", stat = "Sum", color = "#2ca02c" }],
-              [local.futures_mm_metric_ns, "MulticallFailed", { label = "Multicalls failed", stat = "Sum", color = "#d62728" }],
-              [local.futures_mm_metric_ns, "OrderMatched", { label = "Fills", stat = "Sum", color = "#1f77b4" }],
-              [local.futures_mm_metric_ns, "CancelAllTriggered", { label = "Cancel all", stat = "Sum", color = "#ff7f0e" }],
-              [local.futures_mm_metric_ns, "CancelAllFailed", { label = "Cancel all failed", stat = "Sum", color = "#9467bd" }],
-            ]
-            yAxis = { left = { min = 0 } }
-          }
-        },
-        {
-          type   = "metric"
-          x      = 16
-          y      = 88
-          width  = 8
-          height = 6
-          properties = {
-            title  = "Market-maker warnings and failures (5m)"
-            region = var.default_region
-            period = 300
-            view   = "timeSeries"
-            metrics = [
-              [local.futures_mm_metric_ns, "WarnCount", { label = "Warnings", stat = "Sum", color = "#ff7f0e" }],
-              [local.futures_mm_metric_ns, "GasThrottleCount", { label = "Gas throttle", stat = "Sum", color = "#9467bd" }],
-              [local.futures_mm_metric_ns, "PriceFeedFailed", { label = "Price feed failed", stat = "Sum", color = "#d62728" }],
-              [local.futures_mm_metric_ns, "InitRetryCount", { label = "Init retries", stat = "Sum", color = "#8c564b" }],
-            ]
-            yAxis = { left = { min = 0 } }
-          }
-        },
-        {
-          type   = "log"
-          x      = 0
-          y      = 94
-          width  = 24
-          height = 6
-          properties = {
-            title  = "Market-maker recent errors and warnings"
-            region = var.default_region
-            view   = "table"
-            query  = "SOURCE '${one(aws_cloudwatch_log_group.futures_mm_use1[*].name)}' | fields @timestamp, msg, component, coalesce(err.message, message, '') as detail | filter level >= 40 | sort @timestamp desc | limit 50"
-          }
-        },
-      ] : widget if var.futures_mm_service.create],
-      [for widget in [
-        {
-          type   = "metric"
-          x      = 0
-          y      = 70
-          width  = 8
-          height = 6
-          properties = {
-            title  = "Market-maker state (/health)"
-            region = var.default_region
-            period = 300
-            view   = "timeSeries"
-            metrics = [
-              [local.vault_mon_ns, "MmRunning", { label = "Running", stat = "Minimum" }],
-              [local.vault_mon_ns, "MmQuarantinedMarkets", { label = "Quarantined markets", stat = "Maximum" }],
-              [local.vault_mon_ns, "MmThrottled", { label = "Gas throttled", stat = "Maximum" }],
-              [local.vault_mon_ns, "MmPausedNew", { label = "Placements paused", stat = "Maximum" }],
-              [local.vault_mon_ns, "MmMarketCount", { label = "Markets", stat = "Minimum" }],
-              [local.vault_mon_ns, "MmTickAgeSeconds", { label = "Tick age (s)", stat = "Maximum", yAxis = "right" }],
-            ]
-            yAxis = { left = { min = 0 } }
-          }
-        },
-        {
-          type   = "metric"
-          x      = 16
-          y      = 70
-          width  = 8
-          height = 6
-          properties = {
-            title  = "Market-maker own orders by market"
-            region = var.default_region
-            period = 300
-            view   = "timeSeries"
-            metrics = [
-              [{ expression = "REMOVE_EMPTY(SEARCH('{${local.vault_mon_ns},Market} MetricName=\"MmOwnOrders\"', 'Minimum', 300))", id = "orders", label = "$${PROP('Dim.Market')}" }],
-              [local.vault_mon_ns, "MmMinOwnOrders", { label = "Fewest", stat = "Minimum", color = "#d62728" }],
-            ]
-            yAxis = { left = { min = 0 } }
-          }
-        },
-      ] : widget if local.vault_mm_health],
     )
   })
 }
