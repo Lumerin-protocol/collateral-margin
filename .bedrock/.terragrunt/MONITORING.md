@@ -49,12 +49,6 @@ Individual alarms **do** notify, with an intentional **warn vs crit split**:
 
 Use this pattern when different severities must page differently.
 
-### Market makers (`05_futures_mm_mon.tf`, `05_perps_mm_mon.tf`)
-
-1. Component metric alarms silent (`alarm_actions = []`).
-2. One composite per MM notifies via `data.aws_sns_topic.*_mm_alerts` (foundation topic).
-3. Gate on `futures_mm_service.create` / `perps_mm_service.create`.
-
 ## Checklist for a new monitor
 
 1. Choose pattern: **composite** (service health) or **warn/crit split** (vault-style).
@@ -65,6 +59,4 @@ Use this pattern when different severities must page differently.
 ## This repo
 
 - Vault: `07_col_mar_vault_mon.tf`
-- Futures MM: `05_futures_mm_mon.tf` (composite `futures_mm_unhealthy`)
-- Perps MM: `05_perps_mm_mon.tf` (composite `perps_mm_unhealthy`)
 - Topic names: `.bedrock/02-dev` / `04-lmn` → `vault_monitoring {}`
