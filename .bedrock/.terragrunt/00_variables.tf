@@ -5,77 +5,6 @@ variable "create_core" {
 }
 
 ################################################################################
-# MARKET MAKER SERVICES (per venue) - SCAFFOLDING ONLY
-################################################################################
-# Two independent ECS services running the same Docker image but different
-# entry points (MAKER_APP=perps vs MAKER_APP=futures). Terraform owns ONLY
-# the scaffolding (security groups, ALB, target group, listener, Route53,
-# log group, service shell, task definition).
-#
-# Personality (image, public env vars, desired count) is owned by
-# deploy-col-mar-mm.yml between applies. Private keys and the Alchemy key
-# live in Secrets Manager (01_secrets_manager.tf) and are injected with ECS
-# valueFrom. The service ignores task_definition, and the task definition
-# ignores container_definitions, so a routine plan does not fight CI.
-#
-# A CPU or memory change forces a new task revision, and ignore_changes does
-# not apply to that create. The futures revision is built from the GitHub
-# tag (00_data_github_release.tf) and config/<env>.env (public_env), which
-# is the same file CI injects. See 04_futures_mm_svc.tf.
-#
-# Service map fields (all scaffolding):
-#   create           bool   - toggle the entire service stack
-#   task_worker_qty  number - desired_count INITIAL value; CI/CD owns it after first deploy
-#   cnt_port         number - container port + target-group port + SG ingress rule
-#   task_cpu         number - Fargate CPU units for the task
-#   task_ram         number - Fargate memory (MB) for the task
-#   ghcr_vers        string - futures image tag; "auto" follows GitHub tags
-################################################################################
-
-variable "perps_mm_service" {
-  description = "Perps Market Maker ECS service scaffolding"
-  type = object({
-    create          = bool
-    task_worker_qty = number
-    cnt_port        = number
-    task_cpu        = number
-    task_ram        = number
-  })
-  default = {
-    create          = false
-    task_worker_qty = 1
-    cnt_port        = 3001
-    task_cpu        = 256
-    task_ram        = 512
-  }
-}
-
-variable "futures_mm_service" {
-  description = "Futures Market Maker ECS service scaffolding"
-  type = object({
-    create          = bool
-    task_worker_qty = number
-    cnt_port        = number
-    task_cpu        = number
-    task_ram        = number
-    ghcr_vers       = string
-  })
-  default = {
-    create          = false
-    task_worker_qty = 1
-    cnt_port        = 3001
-    task_cpu        = 256
-    task_ram        = 512
-    ghcr_vers       = "auto"
-  }
-}
-
-variable "public_env" {
-  description = "Public KEY=VALUE pairs from config/<env>.env, parsed by public-config.hcl. The futures task definition injects the non-empty, non-secret keys when it registers a revision."
-  type        = map(string)
-}
-
-################################################################################
 # UNIFIED MARGIN KEEPER - SCAFFOLDING ONLY
 ################################################################################
 # Single ECS service for coordinated perps + futures liquidation (replaces
@@ -139,12 +68,10 @@ variable "provider_profile" {
 # Same shape in 02-dev and 04-lmn:
 #   alchemy_api_key         = "..."
 #   liquidator_private_key  = "0x..."
-#   futures_mm_private_key  = "0x..."
-#   perps_mm_private_key    = "0x..."
 #   webhook_secret          = ""   # optional; keeper WEBHOOK_SECRET
 
 variable "alchemy_api_key" {
-  description = "Alchemy API key injected into the keeper and both market makers"
+  description = "Alchemy API key injected into the keeper"
   type        = string
   sensitive   = true
 }
@@ -158,18 +85,6 @@ variable "bitcoin_rpc_url" {
 
 variable "liquidator_private_key" {
   description = "Keeper signer. Injected as LIQUIDATOR_PRIVATE_KEY"
-  type        = string
-  sensitive   = true
-}
-
-variable "futures_mm_private_key" {
-  description = "Portfolio market-maker signer on the futures ECS service. Injected as PRIVATE_KEY"
-  type        = string
-  sensitive   = true
-}
-
-variable "perps_mm_private_key" {
-  description = "Perps market-maker signer. Injected as PRIVATE_KEY on the perps ECS service. CI does not roll that service."
   type        = string
   sensitive   = true
 }

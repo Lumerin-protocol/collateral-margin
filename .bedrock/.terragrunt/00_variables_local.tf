@@ -3,9 +3,7 @@
 ################################
 locals {
   # Short product code used in resource names. Bounded by AWS limits
-  # (ALB <= 32 chars, Target Group <= 32 chars). Combined with venue
-  # suffix (-perps-mm / -futures-mm) and env (-dev|stg|lmn), names like
-  # alb-col-mar-futures-mm-dev land at 26 chars.
+  # (ALB <= 32 chars, Target Group <= 32 chars).
   shortname                  = "col-mar"
   log_group_name             = "bedrock-${local.shortname}-${substr(var.account_shortname, 8, 3)}"
   cloudwatch_event_retention = 90
@@ -17,11 +15,6 @@ locals {
   # this cluster (resource aws_ecs_cluster.derivatives_marketplace).
   # If that resource ever moves or renames, update this single line.
   derivatives_ecs_cluster_name = "ecs-derivatives-marketplace-${substr(var.account_shortname, 8, 3)}"
-
-  # MAKER_ENV value injected into containers; the docker entrypoint
-  # uses it to select configs/{perps,futures}.${MAKER_ENV}.yml. Production
-  # accounts (lmn) use the "prd" YAML; dev/stg map 1:1.
-  maker_env = var.account_lifecycle == "prd" ? "prd" : var.account_lifecycle
 
   ################################
   # GITHUB ACTIONS CI/CD

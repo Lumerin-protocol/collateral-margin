@@ -3,32 +3,10 @@
 ########################################
 # Public runtime config is config/dev.env. Private keys and the Alchemy key
 # are Secrets Manager, seeded from gitignored secret.auto.tfvars:
-#   alchemy_api_key, liquidator_private_key, futures_mm_private_key,
-#   perps_mm_private_key, and optional webhook_secret.
+#   alchemy_api_key, liquidator_private_key, and optional webhook_secret.
 ########################################
 
 create_core = true
-
-# Unused. Quoting runs on the futures MM service (portfolio app). create=false
-# removes this empty ECS service, its internal ALB, and perpsmm.dev.hashpower.exchange.
-perps_mm_service = {
-  create          = false
-  task_worker_qty = 1 # initial; CI/CD owns desired_count after first deploy
-  cnt_port        = 3001
-  task_cpu        = 256
-  task_ram        = 512
-}
-
-# Futures Market Maker. 512 CPU is 0.5 vCPU. Fargate's minimum memory at
-# that size is 1024 MB. The 0.25 vCPU task stalled /health under a tick.
-futures_mm_service = {
-  create          = true
-  task_worker_qty = 1
-  cnt_port        = 3001
-  task_cpu        = 512
-  task_ram        = 1024
-  ghcr_vers       = "auto" # newest col-mar-mm -dev tag, unless the running task is newer
-}
 
 # Unified liquidation keeper (replaces derivatives svc-perps-keeper-dev).
 keeper_service = {
