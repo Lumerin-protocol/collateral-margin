@@ -6,13 +6,16 @@ on:
       - "contracts/contracts/CollateralVault.sol"
       - "contracts/contracts/PortfolioMarginEngine.sol"
 
+permissions:
+  contents: read
+
 jobs:
   version-bump:
     name: Verify VERSION was bumped
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
