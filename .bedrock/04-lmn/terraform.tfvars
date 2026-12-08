@@ -68,7 +68,7 @@ default_tags = {
   CostCenter      = null
   Compliance      = null
   Classification  = null
-  Repository      = "https://github.com/Lumerin-protocol/collateral-margin.git//bedrock/04-lmn"
+  Repository      = "https://github.com/hashpower-io/collateral-margin.git//bedrock/04-lmn"
   ManagedBy       = "Terraform"
 }
 

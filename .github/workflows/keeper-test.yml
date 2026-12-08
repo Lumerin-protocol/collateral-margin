@@ -33,7 +33,7 @@ jobs:
 
     steps:
       - name: Checkout collateral-margin
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       - name: Install pnpm
         uses: pnpm/action-setup@v6
@@ -41,7 +41,7 @@ jobs:
           package_json_file: keeper/package.json
 
       - name: Setup Node.js
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@v7
         with:
           node-version: "24"
           cache: "pnpm"
@@ -85,18 +85,18 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Checkout derivatives-marketplace (perps contracts)
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
-          repository: Lumerin-protocol/derivatives-marketplace
+          repository: hashpower-io/derivatives-marketplace
           # dev tip: the glide feed, drift funding and the exposure view the keeper
           # snapshot and the CF-321 integration tests read, without the retired aderyn.
           ref: ae96660d68ec8d889ada1f06a66fca50124d3749
           path: perps
 
       - name: Checkout futures-marketplace
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
-          repository: Lumerin-protocol/futures-marketplace
+          repository: hashpower-io/futures-marketplace
           # feat/cf-321-hashprice-schedule tip: the mark oracle, mark ranges, the N28
           # delivery schedule and the FuturesBookLib artifact the stack links.
           ref: b873f23da0c200bed1e08bf72aad320a60689e6e

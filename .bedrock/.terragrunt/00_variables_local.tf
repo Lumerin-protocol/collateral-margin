@@ -19,8 +19,22 @@ locals {
   ################################
   # GITHUB ACTIONS CI/CD
   ################################
+  # Name-only form (older repos). Transferred repos default to immutable
+  # subjects (`org@id/repo@id`) — see github_org_repo_oidc. Trust both so
+  # toggling GitHub's "use_immutable_subject" does not break
+  # AssumeRoleWithWebIdentity.
   # NOTE: Case-sensitive! Must match GitHub exactly.
-  github_org_repo = "Lumerin-protocol/collateral-margin"
+  github_org_repo = "hashpower-io/collateral-margin"
+
+  # From GET /repos/hashpower-io/collateral-margin/actions/oidc/customization/sub
+  #   use_immutable_subject=true
+  #   sub_claim_prefix=repo:hashpower-io@360758335/collateral-margin@1226386620
+  github_org_repo_oidc = "hashpower-io@360758335/collateral-margin@1226386620"
+
+  github_org_repo_trust = [
+    local.github_org_repo_oidc,
+    local.github_org_repo,
+  ]
 
   # DEV uses a list to allow both dev and cicd/* branches; STG/PRD use single-item lists.
   github_branch_filter = var.account_lifecycle == "dev" ? [
