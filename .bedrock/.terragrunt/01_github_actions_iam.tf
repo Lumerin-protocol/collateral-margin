@@ -46,10 +46,12 @@ resource "aws_iam_role" "github_actions_collateral_margin" {
             "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
           }
           StringLike = {
-            "token.actions.githubusercontent.com:sub" = [
-              for branch_filter in local.github_branch_filter :
-              "repo:${local.github_org_repo}:${branch_filter}"
-            ]
+            "token.actions.githubusercontent.com:sub" = flatten([
+              for repo in local.github_org_repo_trust : [
+                for branch_filter in local.github_branch_filter :
+                "repo:${repo}:${branch_filter}"
+              ]
+            ])
           }
         }
       }

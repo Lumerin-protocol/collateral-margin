@@ -6,7 +6,7 @@
   "type": "module",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Lumerin-protocol/collateral-margin.git",
+    "url": "git+https://github.com/hashpower-io/collateral-margin.git",
     "directory": "portfolio-margin"
   },
   "keywords": ["hashpower", "portfolio-margin", "liquidation", "margin", "derivatives"],
