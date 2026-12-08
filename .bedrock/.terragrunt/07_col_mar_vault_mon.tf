@@ -178,7 +178,7 @@ resource "aws_lambda_function" "vault_mon" {
   count         = var.vault_monitoring.create ? 1 : 0
   provider      = aws.use1
   function_name = local.vault_mon_name
-  description   = "Publishes insurance-fund debt, halt, backing, protocol-backstop, order-book liquidity, and market-maker funds and health metrics"
+  description   = "Publishes insurance-fund debt, halt, backing, protocol-backstop, order-book liquidity, and market-maker funds metrics"
   role          = aws_iam_role.vault_mon[0].arn
   handler       = "index.handler"
   runtime       = "nodejs24.x"
@@ -837,7 +837,7 @@ resource "aws_cloudwatch_metric_alarm" "vault_partial_check" {
   count               = var.vault_monitoring.create ? 1 : 0
   provider            = aws.use1
   alarm_name          = "${local.shortname}-vault-partial-check-${local.vault_mon_env}"
-  alarm_description   = "A best-effort read in the vault monitor (points subgraph, market maker, /health, Bitcoin node, price feeds) failed on every run for 15 minutes, so its metrics and alarms are blind. The failed checks are listed as failed= in the Lambda's ok line. Warning only."
+  alarm_description   = "A best-effort read in the vault monitor (points subgraph, market maker, Bitcoin node, price feeds) failed on every run for 15 minutes, so its metrics and alarms are blind. The failed checks are listed as failed= in the Lambda's ok line. Warning only."
   comparison_operator = "GreaterThanOrEqualToThreshold"
   evaluation_periods  = 1
   metric_name         = "PartialCheckFailures"
@@ -1234,7 +1234,7 @@ resource "aws_cloudwatch_metric_alarm" "book_mark_drift" {
   count               = var.vault_monitoring.create ? 1 : 0
   provider            = aws.use1
   alarm_name          = "${local.shortname}-book-mark-drift-${local.vault_mon_env}"
-  alarm_description   = "A two-sided book's mid has been more than ${var.vault_monitoring.book_drift_warn_bps} bps from its mark for 15 minutes (perps: the halving glide; a futures date: the middle of its mark range, about half the index once it settles after the halving). The market maker is leaving stale quotes that takers can trade against, or the market disagrees with the halving schedule. Check the market-maker state panel for a quarantined market, gas throttle, or paused placements, then the market-maker log. Warning only."
+  alarm_description   = "A two-sided book's mid has been more than ${var.vault_monitoring.book_drift_warn_bps} bps from its mark for 15 minutes (perps: the halving glide; a futures date: the middle of its mark range, about half the index once it settles after the halving). The market maker is leaving stale quotes that takers can trade against, or the market disagrees with the halving schedule. Check the book mid drift and Book levels panels on the vault dashboard. Warning only."
   comparison_operator = "GreaterThanThreshold"
   evaluation_periods  = 3
   metric_name         = "BookMaxMidDriftBps"
@@ -1672,7 +1672,7 @@ resource "aws_cloudwatch_dashboard" "vault" {
           y          = 66
           width      = 24
           height     = 4
-          properties = { markdown = "## Market maker: one MM quoting futures and perps\n- **State** and **own orders** come from its /health: running, quarantined or paused markets, seconds since its last loop. **Book levels**: price levels per side of every live book; 0 on a side means a one-sided book.\n- **Spread** and **mid drift** from the mark show stale quotes. **Position, collateral, utilization, ETH**: inventory against its caps, IM against its vault balance, and gas money.\n- **Loop**, **execution**, **warnings** and **recent errors** come from its logs." }
+          properties = { markdown = "## Market maker: one MM quoting futures and perps, run from hashpower-io/hpdx-market-maker\n- Everything here is read on-chain. **Book levels**: price levels per side of every live book; 0 on a side means a one-sided book.\n- **Spread** and **mid drift** from the mark show stale quotes.\n- **Position, collateral, utilization, ETH**: inventory against its caps, IM against its vault balance, and gas money in its wallet." }
         },
         {
           type   = "metric"
@@ -1873,10 +1873,8 @@ resource "aws_cloudwatch_dashboard" "vault" {
             metrics = [
               [{ expression = "1 - FILL(ok, 0)", id = "runfail", label = "Run failed or missing", color = "#d62728" }],
               [{ expression = "1 - market", id = "marketfail", label = "Market check failed" }],
-              [{ expression = "1 - health", id = "healthfail", label = "MM /health failed" }],
               [local.vault_mon_ns, "CheckSuccess", { id = "ok", stat = "Minimum", visible = false }],
               [local.vault_mon_ns, "MarketCheckSuccess", { id = "market", stat = "Minimum", visible = false }],
-              [local.vault_mon_ns, "MmHealthCheckSuccess", { id = "health", stat = "Minimum", visible = false }],
               [local.vault_mon_ns, "PartialCheckFailures", { label = "Failed partial checks", stat = "Maximum", color = "#d62728" }],
               ["AWS/Lambda", "Errors", "FunctionName", local.vault_mon_name, { label = "Lambda errors", stat = "Sum" }],
               ["AWS/Lambda", "Throttles", "FunctionName", local.vault_mon_name, { label = "Lambda throttles", stat = "Sum" }],
