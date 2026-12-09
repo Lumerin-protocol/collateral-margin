@@ -1,6 +1,6 @@
 # Rollout: reduce-only bad-debt fix
 
-This release stops reducing orders from booking bad debt. It ships engine 2.2.0 and venues 6.8.0 in three PRs: [collateral-margin#98](https://github.com/Lumerin-protocol/collateral-margin/pull/98), [derivatives-marketplace#116](https://github.com/Lumerin-protocol/derivatives-marketplace/pull/116) (perps) and [futures-marketplace#325](https://github.com/Lumerin-protocol/futures-marketplace/pull/325). The vault does not change.
+This release stops reducing orders from booking bad debt. It ships engine 2.2.0 and venues 6.8.0 in three PRs: [collateral-margin#98](https://github.com/hashpower-io/collateral-margin/pull/98), [derivatives-marketplace#116](https://github.com/hashpower-io/derivatives-marketplace/pull/116) (perps) and [futures-marketplace#325](https://github.com/hashpower-io/futures-marketplace/pull/325). The vault does not change.
 
 | Contract | dev before | lmn on chain | Target |
 | --- | --- | --- | --- |
@@ -27,7 +27,7 @@ The lmn column was read from the chain on 2026-10-06; `main` holds newer code th
   cast implementation <proxy> --rpc-url <rpc>
   ```
 
-- On lmn, one Safe owns the engine, both venues and the vault: `0x57ac51Ad8b3B5a95e655eD2AF98D9881B136f924`, 2-of-3. `SAFE_OWNER_ADDRESS` in each repo's `config/prd.env` names it; perps and futures got it in [derivatives-marketplace#117](https://github.com/Lumerin-protocol/derivatives-marketplace/pull/117) and [futures-marketplace#326](https://github.com/Lumerin-protocol/futures-marketplace/pull/326). Every owner action, including `halt()` and `resume()`, needs two signatures.
+- On lmn, one Safe owns the engine, both venues and the vault: `0x57ac51Ad8b3B5a95e655eD2AF98D9881B136f924`, 2-of-3. `SAFE_OWNER_ADDRESS` in each repo's `config/prd.env` names it; perps and futures got it in [derivatives-marketplace#117](https://github.com/hashpower-io/derivatives-marketplace/pull/117) and [futures-marketplace#326](https://github.com/hashpower-io/futures-marketplace/pull/326). Every owner action, including `halt()` and `resume()`, needs two signatures.
 - Both venue scripts propose Safe upgrades from the deployer key, which is a registered proposer on that Safe. `update-futures.ts` gained this fallback in futures-marketplace#325; before it, the script always threw on lmn.
 
 ## 1. Merge into dev

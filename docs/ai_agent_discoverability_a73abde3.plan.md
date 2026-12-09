@@ -18,7 +18,7 @@ todos:
     content: "Landing website: llms.txt/llms-full.txt, AI-crawler robots.txt, schema.org JSON-LD + sitemap, markdown endpoints, and a machine-readable 'For AI agents' manifest (addresses/subgraphs/MCP)"
     status: pending
   - id: skills-org
-    content: Add optional .cursor/skills for repeatable workflows and a Lumerin-protocol/.github profile repo with an org-wide ecosystem map
+    content: Add optional .cursor/skills for repeatable workflows and a hashpower-io/.github profile repo with an org-wide ecosystem map
     status: pending
 isProject: false
 ---
@@ -108,7 +108,7 @@ flowchart TD
 
 ## 6. GitHub / org-level
 
-- `Lumerin-protocol/.github` profile repo with org-wide agent guidance and a top-level ecosystem map linking all repos + docs + MCP.
+- `hashpower-io/.github` profile repo with org-wide agent guidance and a top-level ecosystem map linking all repos + docs + MCP.
 - Consistent repo descriptions, topics, and pinned repos.
 
 ## Suggested rollout order
